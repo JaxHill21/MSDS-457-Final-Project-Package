@@ -1,0 +1,167 @@
+---
+title: "Getting started with bigtenperf"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with bigtenperf}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+```
+
+bigtenperf helps answer two questions about Big Ten football: which offensive
+strengths go with winning, and did that change once schools began sharing
+revenue directly with athletes in 2025? This vignette walks through the full
+workflow.
+
+```{r setup}
+library(bigtenperf)
+```
+
+## About the data
+
+The functions are built for PFF (Pro Football Focus) grade extracts, which are
+licensed and not included. Every example here runs on the synthetic files that
+ship with the package. They have the same layout as the real extracts, but the
+grades and scores are simulated, so the results below illustrate the workflow
+rather than describe real teams. The roster dataset, `big_ten_roster_profiles`,
+is real.
+
+```{r}
+sample_dir <- system.file("extdata", package = "bigtenperf")
+list.files(sample_dir)
+```
+
+PFF grades run from 0 to 100, where about 60 is average and 80 or more is very
+good. The revenue-sharing era starts with the 2025 season.
+
+## Use case 1: How have Big Ten rosters changed?
+
+`big_ten_roster_profiles` has one row per school and season, built from the
+official roster pages of the 18 schools.
+
+```{r}
+str(big_ten_roster_profiles)
+```
+
+Average roster size and the in-state share by season show how rosters shifted
+after 2024:
+
+```{r}
+members <- subset(big_ten_roster_profiles, big_ten_member)
+by_season <- aggregate(
+  cbind(roster_size, pct_in_state) ~ season,
+  data = members,
+  FUN = mean
+)
+round(by_season, 3)
+```
+
+```{r roster-plot}
+plot(
+  by_season$season, by_season$roster_size, type = "b", pch = 19,
+  xlab = "Season", ylab = "Average roster size",
+  main = "Average Big Ten roster size by season"
+)
+abline(v = 2024.5, lty = 2, col = "grey50")
+text(2024.4, min(by_season$roster_size), "Revenue sharing begins", adj = c(1, 0), cex = 0.8)
+```
+
+## Use case 2: Which programs sustain success?
+
+`get_pff_season()` reads the team-game file and keeps each season's Big Ten
+members. Oregon and Washington appear only from 2024, when they joined.
+
+```{r}
+games <- get_pff_season(2021:2026, level = "team", data_dir = sample_dir)
+table(games$season)
+```
+
+`define_success()` turns games into team seasons. `rolling_win_pct` averages a
+school's win percentage over the last three seasons, and `sustained_success`
+flags a rolling value of 0.6 or better. Games without a final score, such as
+the one unplayed 2026 game in the sample, are dropped with a message.
+
+```{r}
+seasons <- define_success(games, window = 3, success_threshold = 0.6)
+print(head(seasons[, c("school_id", "season", "wins", "losses", "win_pct",
+                       "rolling_win_pct", "sustained_success")]),
+      row.names = FALSE, digits = 2)
+```
+
+Which schools sustained success in 2025? Oregon and Washington have only two
+Big Ten seasons by then, so their three-season value is still `NA`.
+
+```{r}
+recent <- subset(seasons, season == 2025)
+recent <- recent[order(-recent$rolling_win_pct),
+                 c("school_id", "win_pct", "rolling_win_pct", "sustained_success")]
+print(recent, row.names = FALSE, digits = 2)
+```
+
+## Use case 3: Did offensive grades change in the new era?
+
+`compare_eras()` compares each grade's average team season before and during
+revenue sharing. Leaving out 2026 keeps a season still in progress from
+weighing on the comparison.
+
+```{r}
+eras <- compare_eras(seasons, seasons = 2021:2025)
+eras
+```
+
+`plot()` shows each difference with its 95% interval. A grade whose interval
+crosses the dashed line did not change by a clear margin.
+
+```{r era-plot}
+plot(eras)
+```
+
+The same plot for only the passing grades, over a narrower window:
+
+```{r era-plot-passing}
+plot(compare_eras(seasons, grades = c("pass", "pass_route", "pass_block"),
+                  seasons = 2023:2025))
+```
+
+## Use case 4: Which grades go with winning?
+
+`model_success()` regresses season win percentage on the component grades,
+standardized so each estimate is the change in win percentage for a grade one
+standard deviation higher. The `direct_sharing_era` term compares the eras
+after accounting for the grades.
+
+```{r}
+fit <- model_success(subset(seasons, season <= 2025))
+fit
+```
+
+Point differential is a less noisy outcome than win percentage:
+
+```{r}
+model_success(subset(seasons, season <= 2025), outcome = "point_diff")
+```
+
+These are associations. PFF grades partly reflect how games went, so a high
+grade and a win can share a cause.
+
+## Using your own PFF data
+
+With licensed extracts saved as `big_ten_player_game_grades.csv` and
+`big_ten_team_game_grades.csv` in one folder, point `data_dir` at it. The
+columns each file needs are listed in `?get_pff_season`.
+
+```{r, eval = FALSE}
+games <- get_pff_season(2014:2026, level = "team", data_dir = "path/to/pff")
+seasons <- define_success(games)
+compare_eras(seasons, seasons = 2014:2025)
+```
+
+Player grades go through `clean_pff_offense()`:
+
+```{r}
+players <- get_pff_season(2023:2025, level = "player", data_dir = sample_dir)
+clean_pff_offense(players, min_snaps = 10)[, c("season", "team", "position", "offense_grade")]
+```

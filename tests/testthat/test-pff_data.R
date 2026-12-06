@@ -59,7 +59,26 @@ test_that("clean_pff_offense accepts team-level data", {
   expect_equal(nrow(offense), nrow(teams))
   expect_equal(unique(offense$offense_level), "team")
   expect_true(all(is.na(offense$offense_snaps)))
-  expect_equal(offense$offense_grade, 86.2)
+  expect_equal(offense$offense_grade, as.numeric(teams$offense))
+  expect_equal(attr(offense, "pff_level"), "team")
+})
+
+test_that("clean_pff_offense keeps rows with a missing snap count", {
+  players <- data.frame(
+    unit = c("offense", "offense", "offense"),
+    player_id = c("a", "b", "c"),
+    offense = c(70, 60, 50),
+    overall_snaps = c(40, NA, 5)
+  )
+  offense <- clean_pff_offense(players, min_snaps = 10)
+
+  expect_equal(offense$player_id, c("a", "b"))
+})
+
+test_that("get_pff_season returns no rows for seasons outside the file", {
+  teams <- get_pff_season(2010, level = "team", data_dir = sample_dir)
+
+  expect_equal(nrow(teams), 0)
 })
 
 test_that("clean_pff_offense validates its inputs", {

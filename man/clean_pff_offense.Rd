@@ -11,20 +11,25 @@ clean_pff_offense(data, min_snaps = 0)
 grade extract.}
 
 \item{min_snaps}{Minimum player snaps to retain. This applies only to
-player-level data; team-level data are returned unchanged by this filter.}
+player-level data; team-level data are returned unchanged by this filter.
+Rows with a missing snap count are kept, because a missing count does not
+show the player fell below the minimum.}
 }
 \value{
 A cleaned data frame with \code{offense_level}, numeric
 \code{offense_grade}, and numeric \code{offense_snaps} columns, plus the original
 fields. For team-level data, \code{offense_snaps} is \code{NA} because the team-grade
-extract does not report a corresponding team snap count.
+extract does not report a corresponding team snap count. Filtering player
+rows drops the \code{pff_source_file} and \code{pff_level} attributes.
 }
 \description{
 Filters player-grade extracts to offensive rows and adds common columns for
 the offense grade, level, and snap count. Team-game grade extracts are also
-accepted and receive the same \code{offense_grade} column. Season, week, grade,
-and identifier columns are converted to consistent types. Other source
-columns are retained so callers can choose the metrics needed for analysis.
+accepted and receive the same \code{offense_grade} column. The \code{offense} grade is
+converted to a numeric \code{offense_grade}; \code{season} and \code{week} become integers,
+identifier columns become character, and \code{position} is upper-cased. Other
+source columns are retained so callers can choose the metrics needed for
+analysis.
 }
 \examples{
 sample_dir <- system.file("extdata", package = "bigtenperf")
@@ -35,3 +40,10 @@ offense[, c("season", "player", "position", "offense_grade", "offense_snaps")]
 teams <- get_pff_season(2025, level = "team", data_dir = sample_dir)
 clean_pff_offense(teams)[, c("team", "offense_level", "offense_grade")]
 }
+\seealso{
+\code{\link[=get_pff_season]{get_pff_season()}}
+
+Other data import functions:
+\code{\link[=get_pff_season]{get_pff_season()}}
+}
+\concept{data import functions}

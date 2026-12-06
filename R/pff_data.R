@@ -1,11 +1,23 @@
 #' Import cached PFF data for one or more seasons
 #'
-#' Reads the PFF CSV extracts produced by the project ingestion workflow and
-#' returns either player-game grades or team-game grades. By default, rows are
-#' limited to schools that were Big Ten members in that season; set
-#' `include_opponents` to `TRUE` to retain opponents that appear in Big Ten
-#' teams' games. The returned data also labels seasons from 2025 onward as the
-#' direct institutional revenue-sharing era.
+#' Reads a locally stored PFF (Pro Football Focus) grade extract and returns
+#' either player-game grades or team-game grades. The package never connects
+#' to PFF: you supply CSV files exported under your own PFF license. By
+#' default, rows are limited to schools that were Big Ten members in that
+#' season; set `include_opponents` to `TRUE` to retain opponents that appear in
+#' Big Ten teams' games. The returned data also labels seasons from 2025 onward
+#' as the direct institutional revenue-sharing era.
+#'
+#' A row counts as a Big Ten school when its `school_id` is filled in, so the
+#' extract must leave `school_id` blank for every other team. Membership
+#' starts in 2014 (2024 for Oregon, UCLA, USC and Washington), so seasons
+#' before 2014 return no rows unless `include_opponents = TRUE`. A season that
+#' is not in the file returns a data frame with no rows.
+#'
+#' The player file needs `season`, `school_id`, `unit`, `player_id` and
+#' `offense` (and `overall_snaps` to filter by snaps). The team file needs
+#' `season`, `school_id`, `team`, `game_id` and `offense`, plus
+#' `points_for` and `points_against` for [define_success()].
 #'
 #' @param season One or more season years, such as `c(2023, 2024)`.
 #' @param level Either `"player"` for player-game grades or `"team"` for
@@ -20,8 +32,11 @@
 #'
 #' @returns A data frame containing the requested season rows, with the original
 #'   PFF columns and a `revenue_sharing_era` column (`"pre_direct_sharing"` or
-#'   `"direct_sharing"`). The source file and data level are also recorded as
-#'   attributes.
+#'   `"direct_sharing"`). The source file path and data level are recorded in
+#'   the attributes `pff_source_file` and `pff_level`.
+#' @seealso [clean_pff_offense()] to prepare the grades, and
+#'   [define_success()] to summarize team seasons.
+#' @family data import functions
 #' @examples
 #' # Synthetic sample extracts bundled with the package (not real PFF data)
 #' sample_dir <- system.file("extdata", package = "bigtenperf")
@@ -101,19 +116,26 @@ get_pff_season <- function(season,
 #'
 #' Filters player-grade extracts to offensive rows and adds common columns for
 #' the offense grade, level, and snap count. Team-game grade extracts are also
-#' accepted and receive the same `offense_grade` column. Season, week, grade,
-#' and identifier columns are converted to consistent types. Other source
-#' columns are retained so callers can choose the metrics needed for analysis.
+#' accepted and receive the same `offense_grade` column. The `offense` grade is
+#' converted to a numeric `offense_grade`; `season` and `week` become integers,
+#' identifier columns become character, and `position` is upper-cased. Other
+#' source columns are retained so callers can choose the metrics needed for
+#' analysis.
 #'
 #' @param data A data frame returned by [get_pff_season()] or a compatible PFF
 #'   grade extract.
 #' @param min_snaps Minimum player snaps to retain. This applies only to
 #'   player-level data; team-level data are returned unchanged by this filter.
+#'   Rows with a missing snap count are kept, because a missing count does not
+#'   show the player fell below the minimum.
 #'
 #' @returns A cleaned data frame with `offense_level`, numeric
 #'   `offense_grade`, and numeric `offense_snaps` columns, plus the original
 #'   fields. For team-level data, `offense_snaps` is `NA` because the team-grade
-#'   extract does not report a corresponding team snap count.
+#'   extract does not report a corresponding team snap count. Filtering player
+#'   rows drops the `pff_source_file` and `pff_level` attributes.
+#' @seealso [get_pff_season()]
+#' @family data import functions
 #' @examples
 #' sample_dir <- system.file("extdata", package = "bigtenperf")
 #' players <- get_pff_season(2023:2025, level = "player", data_dir = sample_dir)

@@ -29,16 +29,29 @@ source extract.}
 \value{
 A data frame containing the requested season rows, with the original
 PFF columns and a \code{revenue_sharing_era} column (\code{"pre_direct_sharing"} or
-\code{"direct_sharing"}). The source file and data level are also recorded as
-attributes.
+\code{"direct_sharing"}). The source file path and data level are recorded in
+the attributes \code{pff_source_file} and \code{pff_level}.
 }
 \description{
-Reads the PFF CSV extracts produced by the project ingestion workflow and
-returns either player-game grades or team-game grades. By default, rows are
-limited to schools that were Big Ten members in that season; set
-\code{include_opponents} to \code{TRUE} to retain opponents that appear in Big Ten
-teams' games. The returned data also labels seasons from 2025 onward as the
-direct institutional revenue-sharing era.
+Reads a locally stored PFF (Pro Football Focus) grade extract and returns
+either player-game grades or team-game grades. The package never connects
+to PFF: you supply CSV files exported under your own PFF license. By
+default, rows are limited to schools that were Big Ten members in that
+season; set \code{include_opponents} to \code{TRUE} to retain opponents that appear in
+Big Ten teams' games. The returned data also labels seasons from 2025 onward
+as the direct institutional revenue-sharing era.
+}
+\details{
+A row counts as a Big Ten school when its \code{school_id} is filled in, so the
+extract must leave \code{school_id} blank for every other team. Membership
+starts in 2014 (2024 for Oregon, UCLA, USC and Washington), so seasons
+before 2014 return no rows unless \code{include_opponents = TRUE}. A season that
+is not in the file returns a data frame with no rows.
+
+The player file needs \code{season}, \code{school_id}, \code{unit}, \code{player_id} and
+\code{offense} (and \code{overall_snaps} to filter by snaps). The team file needs
+\code{season}, \code{school_id}, \code{team}, \code{game_id} and \code{offense}, plus
+\code{points_for} and \code{points_against} for \code{\link[=define_success]{define_success()}}.
 }
 \examples{
 # Synthetic sample extracts bundled with the package (not real PFF data)
@@ -49,3 +62,11 @@ players[, c("season", "team", "player", "revenue_sharing_era")]
 teams <- get_pff_season(2023:2025, level = "team", data_dir = sample_dir)
 table(teams$season, teams$revenue_sharing_era)
 }
+\seealso{
+\code{\link[=clean_pff_offense]{clean_pff_offense()}} to prepare the grades, and
+\code{\link[=define_success]{define_success()}} to summarize team seasons.
+
+Other data import functions:
+\code{\link[=clean_pff_offense]{clean_pff_offense()}}
+}
+\concept{data import functions}

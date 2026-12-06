@@ -245,3 +245,8 @@ bigtenperf_*.tar.gz
 # Checkpoint figures built from PFF grades stay local
 analysis/figures/
 Rplots.pdf
+
+# Vignette build output
+/doc/
+/Meta/
+inst/doc
