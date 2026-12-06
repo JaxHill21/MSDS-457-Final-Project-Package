@@ -15,8 +15,8 @@ synthetic sample files and use the real roster dataset.
 ## Installation
 
 ```r
-# install.packages("devtools")
-devtools::install_github("JaxHill21/MSDS-457-Final-Project-Package", build_vignettes = TRUE)
+install.packages("remotes")
+remotes::install_github("JaxHill21/MSDS-457-Final-Project-Package", build_vignettes = TRUE)
 ```
 
 ## Quick start
