@@ -94,7 +94,8 @@ returns no rows.
 games <- get_pff_season(2014:2026, level = "team", data_dir = "path/to/pff")
 ```
 
-The 2026 season is in progress, so compare it with completed seasons with care.
+If your extract includes a season still in progress, compare it with completed
+seasons with care.
 `compare_eras()` and `model_success()` describe associations, not causes.
 
 ## Data use and license

@@ -12,8 +12,10 @@ dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 games <- get_pff_season(2014:2026, level = "team")
 seasons <- define_success(games, window = 3, success_threshold = 0.6)
 
-# 2026 is in progress, so the comparisons and models stop at 2025
-completed <- subset(seasons, season <= 2025)
+# The 2026 regular season is complete (through week 13), so the comparisons
+# and models use every season. Its conference championship game has no score
+# in the data and is dropped, and 2026 bowl games have not been played.
+completed <- seasons
 eras <- compare_eras(completed)
 win_model <- model_success(completed)
 margin_model <- model_success(completed, outcome = "point_diff")
